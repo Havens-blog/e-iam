@@ -15,6 +15,7 @@ import (
 	"github.com/Havens-blog/e-iam/internal/domain"
 	"github.com/Havens-blog/e-iam/internal/errs"
 	"github.com/Havens-blog/e-iam/ioc"
+	"github.com/Havens-blog/e-iam/pkg/ctxutil"
 	"github.com/spf13/cobra"
 )
 
@@ -41,6 +42,9 @@ allowed_tenants: 逗号分隔的租户 ID 列表;-1 表示全租户通配 (仅�
 
 			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 			defer cancel()
+			// S2S 客户端是平台级资源,归属系统租户(gormx 多租户插件要求写操作携带租户上下文;
+			// 与 resetsecret 同款处理,否则 Create 被"多租户安全拦截"拒绝)
+			ctx = ctxutil.WithTenantID(ctx, ctxutil.SystemTenantID)
 
 			// 幂等:已存在则跳过 (不重复注册、不泄露既有密钥)
 			if existing, err := svc.GetByClientID(ctx, clientID); err == nil {
